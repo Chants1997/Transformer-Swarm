@@ -1,0 +1,70 @@
+# Stage Contracts
+
+Each stage lists who runs, what they read, what they write, and the gate that must pass. Subagents cannot ask the user questions; Prime handles all user contact.
+
+## S0: Intake (Prime, foreground)
+
+- Batch one round of questions: business goal, user workflow, constraints, target branch, `--on-green` policy.
+- Writes: `CONTRACT.md`, `TEAM_CONTEXT.md`, `artifacts/discovery-brief.md`, `status.json`.
+- Gate `gates/0-intake.json`: `CONTRACT.md` approved by the user; `.gitignore` covers `.transformers/` and `.worktrees/`.
+
+## S1: Feasibility and Functional Spec (parallel, 2 bots)
+
+Both read `artifacts/discovery-brief.md`.
+
+- **Feasibility bot**: checks codebase constraints, data availability, security and performance risks. Writes `artifacts/feasibility-spec.md` and `gates/1-feasibility.json`. Must end with `CONSENSUS: yes` or a list of blockers.
+- **Functional spec bot**: writes testable user stories, acceptance criteria, business rules, permissions, edge cases, and a traceability matrix to `discovery-brief.md`. Writes `artifacts/functional-spec.md` and `gates/1-functional.json`.
+
+Gate: both PASS and `CONSENSUS: yes`. Max 2 revision rounds, then ESCALATE (see `gates.md`).
+
+## S2: UX Wireframes (UI work only, parallel, 2 bots)
+
+Both read `artifacts/functional-spec.md`.
+
+- **IA and state bot**: screen inventory, navigation, layout, and explicit states (empty, loading, error, success, validation, reduced motion). Writes `artifacts/wireframes.md` and `gates/2-wireframes.json`.
+- **UX and accessibility bot**: audits wireframes against acceptance criteria, keyboard and screen-reader access, and missing states. Writes `reports/ux-audit.md` and `gates/2-ux-audit.json`.
+
+Gate: both PASS with zero blocking gaps. Max 2 rounds.
+
+## S3: Architecture and Seams (one bot)
+
+**Feature**: reads the functional spec, wireframes if present, and the codebase. Writes `artifacts/PLAN.md`, `artifacts/SEAMS.json`, `gates/3-plan.json`.
+
+`SEAMS.json` is a list of slices. Each has:
+- `id`
+- `depends_on` (list of slice ids)
+- `files_owned` (list of paths, disjoint across parallel slices)
+- `failing_test_target` (the test that should fail first)
+- `test_command` (exact command that exits 0 when green)
+
+**Bug**: root-cause bot runs in a worktree. Writes `artifacts/PLAN.md` (root cause), `artifacts/SEAMS.json` (one regression slice), `gates/3b-debug.json`. It must write the failing regression test and show it failing before any fix is attempted.
+
+Gate: every slice has all five fields, and dependencies form no cycle.
+
+## S4: TDD Build (parallel per independent chain)
+
+Prime groups slices into chains with no shared `files_owned` and no unmet dependencies. One builder bot per chain, each in its own worktree on `slice/<run-id>-<id>`.
+
+Builder steps: write the failing test, run `test_command`, confirm failure, implement the minimum, run again for green, commit on the slice branch. Edits outside `files_owned` are a FAIL.
+
+Integration: once all slice gates PASS, Prime merges slice branches one at a time into `feat/<run-id>`, then runs the combined test command. Any conflict goes back to the owning builder, not resolved by Prime.
+
+Gate: every slice PASS with exit-0 evidence, and the combined suite green on `feat/<run-id>`.
+
+## S5: Five-Axis Review (parallel, read-only)
+
+Five reviewers read the reviewer worktree of `feat/<run-id>`:
+
+1. **Spec and traceability**: every acceptance criterion and wireframe state is implemented.
+2. **Code quality**: readability, modularity, edge cases, repo conventions.
+3. **Tests**: coverage, edge-case assertions, tests that would fail if logic broke.
+4. **Security and resilience**: authz, injection, secrets, error handling, input validation.
+5. **Performance and integration**: query cost, state transitions, API contracts, concurrency.
+
+Each writes `reports/review-<axis>.md` and `gates/5-review-<axis>.json` with `VERDICT: APPROVE` or `CHANGES_REQUESTED`, and exact `file:line` for every finding.
+
+Remediation: a single fixer bot receives only the flagged `file:line` items, fixes them in a builder worktree, and the combined tests re-run. Then only the reviewers who requested changes re-review. Max 2 cycles total, then ESCALATE.
+
+## S6: Finish (Prime)
+
+See `references/finish.md`.
