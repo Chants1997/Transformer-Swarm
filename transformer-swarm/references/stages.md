@@ -63,7 +63,7 @@ Five reviewers read the reviewer worktree of `feat/<run-id>`:
 
 Each writes `reports/review-<axis>.md` and `gates/5-review-<axis>.json` with `VERDICT: APPROVE` or `CHANGES_REQUESTED`, and exact `file:line` for every finding.
 
-Remediation: a single fixer bot receives only the flagged `file:line` items, fixes them in a builder worktree, and the combined tests re-run. Then only the reviewers who requested changes re-review. Max 2 cycles total, then ESCALATE.
+Remediation: if any axis returns `CHANGES_REQUESTED`, run the critic and builder improvement loop in `references/improvement-loop.md`. It ends with a clean round, or an ESCALATE when it stops making progress or hits its round or token cap.
 
 ## S6: Finish (Prime)
 

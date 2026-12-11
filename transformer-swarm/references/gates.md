@@ -33,6 +33,6 @@ Any gate that fails this check counts as FAIL. A PASS with empty evidence is FAI
 |---|---|---|
 | Gate FAIL | Retry once with the failure output | ESCALATE |
 | S1 and S2 revision rounds | 2 | ESCALATE with the open items |
-| S5 remediation cycles | 2 | ESCALATE with the open `file:line` items |
+| S5 improvement loop | 3 rounds, no progress for 2 rounds, or token budget | ESCALATE with the open `file:line` items (see `improvement-loop.md`) |
 
 Any ESCALATE writes `ESCALATION.md` with: stage, gate, last evidence, what was tried, and the decision needed from the user. Foreground runs stop and ask. Background runs stop and notify.

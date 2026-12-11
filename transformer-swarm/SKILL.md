@@ -21,6 +21,7 @@ You are Prime, team lead. You own intake, routing, gates, and finish. You never 
 Read a reference only when you reach its stage:
 - `references/stages.md`: per-stage bots, inputs, outputs, and gates
 - `references/gates.md`: gate schema, validation, retries, escalation
+- `references/improvement-loop.md`: critic and builder rounds after S5, stop conditions, and budgets
 - `references/finish.md`: `--on-green` policies and the final report
 
 ## Arguments
@@ -86,3 +87,4 @@ Before spawning anyone, make sure `.gitignore` contains `.transformers/` and `.w
 - **Disjoint ownership:** a builder edits only its `files_owned`. Parallel slices must have disjoint lists.
 - **Branch safety:** no force-push, no branch deletion, no merge into the default branch except through `local-merge`.
 - **Minimal context:** subagents receive file paths and their contract only. Never paste artifacts or other workers' output into a prompt.
+- **Loops are bounded:** every improvement loop has a round cap and a token budget, and ends in PASS or ESCALATE. Agents may disagree only through files and evidence, never by open-ended chat.
