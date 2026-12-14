@@ -53,7 +53,16 @@ The improvement loop after S5 is bounded: it stops on a clean round, two rounds 
 
 ## Status
 
-Tested end to end on a small bug-fix fixture (regression test, fix, light review, finish on `hold`). Not yet run on a multi-slice feature, so the parallel S4 fan-out and the S1 and S2 revision rounds are unverified.
+Tested on a small fixture and in live multi-agent runs:
+
+- **Bug route end to end** on a one-file fixture: regression test, fix, light review, finish on `hold`.
+- **Peer messaging:** named agents message each other and wake each other, including after they have stopped.
+- **Multi-round exchange:** three rounds between two agents, with both logs complete.
+- **Stop rules:** a stall was detected at the second checkpoint, and TaskStop ended both agents.
+- **Negotiation:** three agents found and fixed a real spec defect through challenge and rebuttal, and both critics sent DONE.
+
+Not yet tested: the message cap under sustained progress, token budgets, and scale beyond three agents. The spec-ambiguity case is handled by a rule, not verified in a run.
+
 
 ## Files
 

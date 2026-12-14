@@ -49,6 +49,16 @@ An agent that sends no message for 2 checkpoints is marked STALE in `run.md`. Pr
 - Each agent sees the code, the log, and the other's cited evidence. It does not see the other's reasoning.
 - If the builder rebuts every finding for 2 checkpoints in a row, the run escalates. The two may be agreeing with each other, and the user should decide.
 
+## Rules from live tests
+
+These come from running the exchange with real agents (a three-agent negotiation over a small spec, and a stall test).
+
+- **Resolve the spec before negotiating.** Two critics found the same defect in the same place because the spec left one case open. Prime writes the disputed reading into the spec before the first CLAIMS message, or the exchange escalates on the ambiguity instead of debating it.
+- **DONE lists only what was run.** Each DONE message lists the inputs or checks the agent actually ran. A correction to a DONE list is a new message, logged. A DONE that claims an unrun check is treated as INVALID.
+- **Log only peer messages.** An agent logs a line only for a message from a named peer. System hand-back notices are not peer messages and must not be logged as received. Prime rejects any log line that does not match a message it can see.
+- **Stay inside the brief.** An agent that tries a tool outside its brief (for example a session hand-off) is stopped, and the attempt is logged. A permission denial is not retried.
+- **Stopping is enforced by Prime.** Prime ends a stalled exchange with TaskStop on each agent, then checks the final logs. Agents do not end themselves on a stall.
+
 ## Budget
 
 `CONTRACT.md` may set `max_messages`, `checkpoint_minutes`, and `token_budget`. If it does not, use the defaults above with a 150k-token total for the exchange.
