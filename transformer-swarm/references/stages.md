@@ -15,7 +15,9 @@ Both read `artifacts/discovery-brief.md`.
 - **Feasibility bot**: checks codebase constraints, data availability, security and performance risks. Writes `artifacts/feasibility-spec.md` and `gates/1-feasibility.json`. Must end with `CONSENSUS: yes` or a list of blockers.
 - **Functional spec bot**: writes testable user stories, acceptance criteria, business rules, permissions, edge cases, and a traceability matrix to `discovery-brief.md`. Writes `artifacts/functional-spec.md` and `gates/1-functional.json`.
 
-Gate: both PASS and `CONSENSUS: yes`. Max 2 revision rounds, then ESCALATE (see `gates.md`).
+Both bots are named and message each other directly with SendMessage. The feasibility bot sends each blocker to the functional bot, which answers with a revised spec section or a rebuttal citing the discovery brief. Each message is appended to `artifacts/negotiation-log.md`. They keep exchanging until both send DONE with `CONSENSUS: yes`, or until the stop rules in `improvement-loop.md` apply (checkpoints, message cap, budget). Prime reads the log at each checkpoint and ESCALATEs on a stall, as `gates.md` describes.
+
+Gate: both PASS and `CONSENSUS: yes`.
 
 ## S2: UX Wireframes (UI work only, parallel, 2 bots)
 
@@ -24,7 +26,9 @@ Both read `artifacts/functional-spec.md`.
 - **IA and state bot**: screen inventory, navigation, layout, and explicit states (empty, loading, error, success, validation, reduced motion). Writes `artifacts/wireframes.md` and `gates/2-wireframes.json`.
 - **UX and accessibility bot**: audits wireframes against acceptance criteria, keyboard and screen-reader access, and missing states. Writes `reports/ux-audit.md` and `gates/2-ux-audit.json`.
 
-Gate: both PASS with zero blocking gaps. Max 2 rounds.
+The two bots message each other directly with SendMessage, the way the S1 bots do, and log every message to `artifacts/negotiation-log.md`. The accessibility bot must challenge at least once. They stop on DONE from both with zero blocking gaps, or on the stop rules in `improvement-loop.md`.
+
+Gate: both PASS with zero blocking gaps.
 
 ## S3: Architecture and Seams (one bot)
 
