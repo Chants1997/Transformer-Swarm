@@ -5,6 +5,7 @@ Each stage lists who runs, what they read, what they write, and the gate that mu
 ## S0: Intake (Prime, foreground)
 
 - Batch one round of questions: business goal, user workflow, constraints, target branch, `--on-green` policy.
+- Step L0 (unless `--no-learn`): load matching lessons from `~/.claude/transformer-swarm/lessons.jsonl` and record them under "Lessons applied" in `CONTRACT.md` (see `references/learning.md`).
 - Writes: `CONTRACT.md`, `TEAM_CONTEXT.md`, `artifacts/discovery-brief.md`, `status.json`.
 - Gate `gates/0-intake.json`: `CONTRACT.md` approved by the user; `.gitignore` covers `.transformers/` and `.worktrees/`.
 
@@ -49,7 +50,13 @@ Gate: every slice has all five fields, and dependencies form no cycle.
 
 Prime groups slices into chains with no shared `files_owned` and no unmet dependencies. One builder bot per chain, each in its own worktree on `slice/<run-id>-<id>`.
 
-Builder steps: write the failing test, run `test_command`, confirm failure, implement the minimum, run again for green, commit on the slice branch. Edits outside `files_owned` are a FAIL.
+Each chain runs as a pair (see `references/pairing.md`). Prime creates the pair for every slice whose dependencies have passed, and starts every ready pair in one message.
+
+- **Test author** (in the builder's worktree, on the slice branch): writes the failing test, runs `test_command`, and sends `RED` to the builder with the exit code and key output line.
+- **Builder**: waits for `RED`, then implements the minimum, runs `test_command` for green, and commits on the slice branch.
+- Both run `test_command` themselves before DONE. Edits outside `files_owned` are a FAIL.
+
+Pairs run concurrently up to the limit in `pairing.md`. Prime writes `gates/4-<slice-id>.json` per slice, and a pair's log goes to `messages/pairs/<slice-id>.md`.
 
 Integration: once all slice gates PASS, Prime merges slice branches one at a time into `feat/<run-id>`, then runs the combined test command. Any conflict goes back to the owning builder, not resolved by Prime.
 
@@ -72,3 +79,11 @@ Remediation: if any axis returns `CHANGES_REQUESTED`, run the critic and builder
 ## S6: Finish (Prime)
 
 See `references/finish.md`.
+
+## S7: Retro (one read-only bot, after S6; skipped with `--no-learn`)
+
+- Reads the run folder, the gates, the message log, and the lessons applied.
+- Writes: `retro.md`, `retro-candidates.json` (at most 3, each with evidence), `gates/7-retro.json`.
+- Prime checks the evidence, merges the candidates into the global lesson store, and appends the run to `runs.jsonl`. Details in `references/learning.md`.
+
+Gate: `gates/7-retro.json` PASS. A FAIL is logged in `run.md` and does not block delivery.
